@@ -118,16 +118,23 @@
       </div>
     </div>
 
-    <!-- ===== MENU / PERIODIC TABLE ===== -->
+    <!-- ===== MENU ===== -->
     <section class="section menu" id="menu">
       <div class="section__head">
         <p class="eyebrow">The menu</p>
-        <h2>The Periodic Table <span class="wet">of Sips</span></h2>
-        <p class="section__sub">Every drink is an element. Tap a category to filter, then tap any tile to text your order straight to the trailer.</p>
+        <h2>Pick your <span class="wet">sips</span></h2>
+        <p class="section__sub">Tap <b>+</b> on anything you want. When you're done, send the whole order to the trailer in one text so it's ready when you pull up.</p>
       </div>
 
-      <div class="chips" role="tablist" aria-label="Menu categories" id="menuChips"></div>
-      <div class="ptable" id="ptable" aria-live="polite"></div>
+      <div class="menu__bar">
+        <div class="menu__tabs" role="tablist" aria-label="Menu categories" id="menuTabs"></div>
+        <label class="menu__search">
+          <span aria-hidden="true">🔍</span>
+          <input type="search" id="menuSearch" placeholder="Search drinks…" aria-label="Search drinks" />
+        </label>
+      </div>
+
+      <div class="menu__panel" id="menuPanel" aria-live="polite"></div>
       <p class="menu__note">Prices &amp; flavors listed at the window. Sugar-free swaps available on most drinks. Menu may change with the seasons.</p>
     </section>
 
@@ -198,11 +205,11 @@
             <h3 class="formula__name" id="formulaName">Pick a base to start</h3>
             <p class="formula__eq" id="formulaEq">—</p>
             <div class="formula__actions">
-              <a class="btn btn--neon" id="textOrder" href="sms:+17753910375">Text this order</a>
-              <button class="btn btn--ghost" id="copyOrder" type="button">Copy</button>
-              <button class="btn btn--link" id="randomize" type="button">🎲 Surprise me</button>
+              <button class="btn btn--neon" id="addLab" type="button">+ Add to my order</button>
+              <a class="btn btn--ghost" id="textOrder" href="sms:+17753910375">Text it now</a>
+                            <button class="btn btn--link" id="randomize" type="button">🎲 Surprise me</button>
             </div>
-            <p class="formula__fine">Texting opens your phone's messages with the formula filled in. Pricing confirmed by the trailer.</p>
+            <p class="formula__fine">Add it to your order with other drinks, or text just this one. Pricing confirmed by the trailer.</p>
           </div>
         </div>
       </div>
@@ -262,16 +269,41 @@
       <div class="section__head">
         <p class="eyebrow">Straight from the trailer</p>
         <h2>Watch the <span class="wet">pour</span></h2>
-        <p class="section__sub">Tap any reel for sound. Follow <a href="https://www.tiktok.com/@sipologysodas" target="_blank" rel="noopener">@sipologysodas</a> for daily drops.</p>
+        <p class="section__sub">Tap a reel to watch full screen, then swipe or use the arrows for the next one. Follow <a href="https://www.tiktok.com/@sipologysodas" target="_blank" rel="noopener">@sipologysodas</a> for daily drops.</p>
       </div>
       <div class="reels__row" id="reelsRow">
-        <figure class="reel"><video src="assets/video/drip-coffee.mp4" poster="assets/video/drip-coffee.jpg" muted loop playsinline preload="none"></video><figcaption>$3.50 drip coffee</figcaption></figure>
-        <figure class="reel"><video src="assets/video/peppermint-tree.mp4" poster="assets/video/peppermint-tree.jpg" muted loop playsinline preload="none"></video><figcaption>Peppermint season</figcaption></figure>
-        <figure class="reel reel--sq"><video src="assets/video/matcha-pour.mp4" poster="assets/video/matcha-pour.jpg" muted loop playsinline preload="none"></video><figcaption>Matcha pour</figcaption></figure>
-        <figure class="reel"><video src="assets/video/holiday-setup.mp4" poster="assets/video/holiday-setup.jpg" muted loop playsinline preload="none"></video><figcaption>Holiday vibes</figcaption></figure>
-        <figure class="reel"><video src="assets/video/holiday-wreath.mp4" poster="assets/video/holiday-wreath.jpg" muted loop playsinline preload="none"></video><figcaption>Cozy cups</figcaption></figure>
-        <figure class="reel"><video src="assets/video/event-day.mp4" poster="assets/video/event-day.jpg" muted loop playsinline preload="none"></video><figcaption>Event day</figcaption></figure>
+        <button class="reel" type="button" data-index="0" data-src="assets/video/drip-coffee.mp4" data-title="Inside the trailer" data-sub="$3.50 drip coffee" aria-label="Play reel: Inside the trailer">
+          <img src="assets/video/drip-coffee.jpg" alt="" loading="lazy" />
+          <span class="reel__play" aria-hidden="true"></span>
+          <span class="reel__cap"><b>Inside the trailer</b><small>$3.50 drip coffee</small></span>
+        </button>
+        <button class="reel" type="button" data-index="1" data-src="assets/video/peppermint-tree.mp4" data-title="Peppermint season" data-sub="Holiday special" aria-label="Play reel: Peppermint season">
+          <img src="assets/video/peppermint-tree.jpg" alt="" loading="lazy" />
+          <span class="reel__play" aria-hidden="true"></span>
+          <span class="reel__cap"><b>Peppermint season</b><small>Holiday special</small></span>
+        </button>
+        <button class="reel" type="button" data-index="2" data-src="assets/video/holiday-lineup.mp4" data-title="Holiday lineup" data-sub="Fresh off the window" aria-label="Play reel: Holiday lineup">
+          <img src="assets/video/holiday-lineup.jpg" alt="" loading="lazy" />
+          <span class="reel__play" aria-hidden="true"></span>
+          <span class="reel__cap"><b>Holiday lineup</b><small>Fresh off the window</small></span>
+        </button>
+        <button class="reel" type="button" data-index="3" data-src="assets/video/fresh-pours.mp4" data-title="Fresh pours" data-sub="Lemonades, Red Bull &amp; more" aria-label="Play reel: Fresh pours">
+          <img src="assets/video/fresh-pours.jpg" alt="" loading="lazy" />
+          <span class="reel__play" aria-hidden="true"></span>
+          <span class="reel__cap"><b>Fresh pours</b><small>Lemonades, Red Bull &amp; more</small></span>
+        </button>
+        <button class="reel" type="button" data-index="4" data-src="assets/video/tree-lot.mp4" data-title="Find us at the tree lot" data-sub="Holiday pop-up" aria-label="Play reel: Find us at the tree lot">
+          <img src="assets/video/tree-lot.jpg" alt="" loading="lazy" />
+          <span class="reel__play" aria-hidden="true"></span>
+          <span class="reel__cap"><b>Find us at the tree lot</b><small>Holiday pop-up</small></span>
+        </button>
+        <button class="reel" type="button" data-index="5" data-src="assets/video/event-day.mp4" data-title="Wanderlust event" data-sub="Food truck event" aria-label="Play reel: Wanderlust event">
+          <img src="assets/video/event-day.jpg" alt="" loading="lazy" />
+          <span class="reel__play" aria-hidden="true"></span>
+          <span class="reel__cap"><b>Wanderlust event</b><small>Food truck event</small></span>
+        </button>
       </div>
+      <div class="row-nav"><button class="row-nav__btn" data-scroll="reelsRow" data-dir="-1" aria-label="Scroll reels left">←</button><button class="row-nav__btn" data-scroll="reelsRow" data-dir="1" aria-label="Scroll reels right">→</button></div>
     </section>
 
     <!-- ===== GALLERY ===== -->
@@ -279,18 +311,19 @@
       <div class="section__head">
         <p class="eyebrow">The sip wall</p>
         <h2>Every cup's a <span class="wet">mood</span></h2>
+        <p class="section__sub">Tap any photo to open it, then swipe through the whole wall.</p>
       </div>
       <div class="masonry" id="masonry">
-        <button class="m-item"><img src="assets/img/lemonade.jpg" alt="Fresh yellow lemonade in a Sipology cup" loading="lazy" /></button>
-        <button class="m-item"><img src="assets/img/trailer-plaza.jpg" alt="Sipology trailer parked at Del Monte Plaza under a blue sky" loading="lazy" /></button>
-        <button class="m-item"><img src="assets/img/mocha-dessert.jpg" alt="Layered mocha dessert drink with graham crumble" loading="lazy" /></button>
-        <button class="m-item"><img src="assets/img/green-soda-cream.jpg" alt="Neon green dirty soda topped with cream" loading="lazy" /></button>
-        <button class="m-item"><img src="assets/img/matcha.jpg" alt="Iced matcha latte" loading="lazy" /></button>
-        <button class="m-item"><img src="assets/img/trailer-sunset.jpg" alt="Sipology trailer at sunset with the menu boards out" loading="lazy" /></button>
-        <button class="m-item"><img src="assets/img/holiday-soda.jpg" alt="Sparkling holiday soda with a candy heart beside a pink-ornament tree" loading="lazy" /></button>
-        <button class="m-item"><img src="assets/img/iced-chai.jpg" alt="Iced chai latte with foam" loading="lazy" /></button>
-        <button class="m-item"><img src="assets/img/blue-soda.jpg" alt="Electric blue soda in front of the Sipology logo wrap" loading="lazy" /></button>
-        <button class="m-item"><img src="assets/img/trailer-tree-lot.jpg" alt="Sipology trailer beside a Christmas tree lot" loading="lazy" /></button>
+        <button class="m-item" type="button"><img src="assets/img/lemonade.jpg" alt="Fresh yellow lemonade in a Sipology cup" loading="lazy" /></button>
+        <button class="m-item" type="button"><img src="assets/img/trailer-plaza.jpg" alt="Sipology trailer parked at Del Monte Plaza under a blue sky" loading="lazy" /></button>
+        <button class="m-item" type="button"><img src="assets/img/mocha-dessert.jpg" alt="Layered mocha dessert drink with graham crumble" loading="lazy" /></button>
+        <button class="m-item" type="button"><img src="assets/img/green-soda-cream.jpg" alt="Neon green dirty soda topped with cream" loading="lazy" /></button>
+        <button class="m-item" type="button"><img src="assets/img/matcha.jpg" alt="Iced matcha latte" loading="lazy" /></button>
+        <button class="m-item" type="button"><img src="assets/img/trailer-sunset.jpg" alt="Sipology trailer at sunset with the menu boards out" loading="lazy" /></button>
+        <button class="m-item" type="button"><img src="assets/img/holiday-soda.jpg" alt="Sparkling holiday soda with a candy heart beside a pink-ornament tree" loading="lazy" /></button>
+        <button class="m-item" type="button"><img src="assets/img/iced-chai.jpg" alt="Iced chai latte with foam" loading="lazy" /></button>
+        <button class="m-item" type="button"><img src="assets/img/blue-soda.jpg" alt="Electric blue soda in front of the Sipology logo wrap" loading="lazy" /></button>
+        <button class="m-item" type="button"><img src="assets/img/trailer-tree-lot.jpg" alt="Sipology trailer beside a Christmas tree lot" loading="lazy" /></button>
       </div>
     </section>
 
@@ -416,10 +449,45 @@
     <a href="#menu"><span>🥤</span>Menu</a>
   </nav>
 
-  <!-- Lightbox -->
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
-    <button class="lightbox__close" aria-label="Close">×</button>
-    <img alt="" />
+  <!-- Full-screen viewer (reels + gallery) -->
+  <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Media viewer" hidden>
+    <div class="viewer__top">
+      <div class="viewer__bars" id="vBars"></div>
+      <div class="viewer__meta">
+        <img src="assets/img/logo.png" alt="" class="viewer__avatar" />
+        <div><b id="vTitle"></b><small id="vSub"></small></div>
+        <span class="viewer__count" id="vCount"></span>
+        <button class="viewer__icon" id="vSound" type="button" aria-label="Mute">🔊</button>
+        <button class="viewer__icon" id="vClose" type="button" aria-label="Close viewer">✕</button>
+      </div>
+    </div>
+    <div class="viewer__stage" id="vStage"></div>
+    <button class="viewer__arrow viewer__arrow--prev" id="vPrev" type="button" aria-label="Previous">‹</button>
+    <button class="viewer__arrow viewer__arrow--next" id="vNext" type="button" aria-label="Next">›</button>
+    <div class="viewer__thumbs" id="vThumbs"></div>
+  </div>
+
+  <!-- Order bag -->
+  <button class="bagbar" id="bagBar" type="button" hidden>
+    <span class="bagbar__count" id="bagCount">0</span>
+    <span class="bagbar__label">View my order</span>
+    <span class="bagbar__go">Send →</span>
+  </button>
+  <div class="bag" id="bag" role="dialog" aria-modal="true" aria-labelledby="bagTitle" hidden>
+    <div class="bag__sheet">
+      <div class="bag__head">
+        <h3 id="bagTitle">Your order</h3>
+        <button class="viewer__icon" id="bagClose" type="button" aria-label="Close order">✕</button>
+      </div>
+      <ul class="bag__list" id="bagList"></ul>
+      <div class="bag__form">
+        <label>Name for the order<input id="bagName" autocomplete="given-name" placeholder="e.g. Jess" /></label>
+        <label>Pickup<select id="bagWhen"><option>ASAP</option><option>In about 10 min</option><option>In about 20 min</option><option>In about 30 min</option></select></label>
+      </div>
+      <a class="btn btn--neon btn--full" id="bagSend" href="#">Text order to Sipology</a>
+      <button class="btn btn--link bag__clear" id="bagClear" type="button">Clear order</button>
+      <p class="form__fine">Opens your messages with the order filled in, sent to (775) 391-0375. Pay at the window.</p>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

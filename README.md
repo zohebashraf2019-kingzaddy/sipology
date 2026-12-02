@@ -8,11 +8,11 @@ Static HTML / CSS / vanilla JS. No build step. Deploys to Vercel as-is.
 
 ## Features
 - Live **Open now / Closed** status (Reno time, 7:30 AM – 5:00 PM daily)
-- **Periodic Table of Sips** menu with category filters, tap any drink to text an order
-- **Mix Lab** drink builder (base, flavors, cream, extras, size) with animated cup + "Text this order"
+- **Order menu**: category tabs, search, + / – on every drink, order bag that texts the full order (name + pickup time) to the trailer
+- **Mix Lab** drink builder (base, flavors, cream, extras, size) with animated cup, adds straight to the order bag
 - **What's your sip?** 3-question quiz
 - Seasonal drops (holiday + fall favorites board)
-- Video reels (autoplay muted, tap for sound) and photo gallery with lightbox
+- Reels + photo gallery open in a full-screen story viewer (swipe / arrows / keys, auto-advance, thumbnails)
 - Find-us map, directions, event/catering booking form (mailto → sales@sipologysodas.com)
 - Instagram, TikTok, Facebook links; mobile quick-action dock; SEO + LocalBusiness schema
 

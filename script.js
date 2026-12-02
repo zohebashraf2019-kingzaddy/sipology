@@ -67,12 +67,13 @@ setInterval(updateStatus, 60_000);
 
 /* ---------- MENU DATA ---------- */
 const CATS = {
-  soda:   { label: "Dirty Sodas",       color: "#ff2d95" },
-  lemon:  { label: "Lemonades",         color: "#ffd23f" },
-  water:  { label: "Sparkling Water",   color: "#39d0ff" },
-  energy: { label: "Red Bull Infusions", color: "#b6ff3b" },
-  coffee: { label: "Coffee & Espresso", color: "#e0a46b" },
-  kids:   { label: "Kids' Creations",   color: "#b56cff" },
+  soda:   { label: "Dirty Sodas",     icon: "🥤", color: "#ff2d95" },
+  lemon:  { label: "Lemonades",       icon: "🍋", color: "#ffd23f" },
+  water:  { label: "Sparkling Water", icon: "💧", color: "#39d0ff" },
+  energy: { label: "Red Bull",        icon: "⚡", color: "#b6ff3b" },
+  coffee: { label: "Coffee",          icon: "☕", color: "#e0a46b" },
+  fall:   { label: "Seasonal",        icon: "🎃", color: "#ff7a3d" },
+  kids:   { label: "Kids",            icon: "🧸", color: "#b56cff" },
 };
 const MENU = [
   // Dirty sodas — Mountain Dew
@@ -124,7 +125,7 @@ const MENU = [
   { n: "Aloha Charge", c: "energy", b: "Red Bull" },
   { n: "The Vibe", c: "energy", b: "Red Bull" },
   // Coffee
-  { n: "Drip Coffee", c: "coffee", b: "$3.50" },
+  { n: "Drip Coffee", c: "coffee", b: "Fresh brewed", p: "$3.50" },
   { n: "Espresso", c: "coffee", b: "Hot / iced" },
   { n: "Latte", c: "coffee", b: "Hot / iced" },
   { n: "Nitro Cold Brew", c: "coffee", b: "On tap" },
@@ -132,6 +133,13 @@ const MENU = [
   { n: "Dirty Chai", c: "coffee", b: "Chai + shot" },
   { n: "Matcha Latte", c: "coffee", b: "Iced fave" },
   { n: "Hot Chocolate", c: "coffee", b: "Cozy" },
+  // Seasonal (Fall Favorites board)
+  { n: "Pumpkin Chai", c: "fall", b: "Fall favorite", p: "$5.50" },
+  { n: "Dirty Pumpkin Chai", c: "fall", b: "Fall favorite", p: "$6.00" },
+  { n: "Pumpkin Pie Latte", c: "fall", b: "Fall favorite", p: "$5.75" },
+  { n: "Caramel Apple Chai", c: "fall", b: "Fall favorite", p: "$5.50" },
+  { n: "Pumpkin Cream Cold Brew", c: "fall", b: "Fall favorite", p: "$5.25" },
+  { n: "Handcrafted Cannoli", c: "fall", b: "Sweet treat", p: "$2.00" },
   // Kids
   { n: "Pink Potion", c: "kids", b: "Sprite" },
   { n: "Bigfoot", c: "kids", b: "Root Beer" },
@@ -140,51 +148,110 @@ const MENU = [
   { n: "Goblin Gulp", c: "kids", b: "Sprite" },
 ];
 
-function symbolFor(name) {
-  const w = name.replace(/[^A-Za-z ]/g, "").split(" ").filter((x) => !/^(the|of)$/i.test(x));
-  if (w.length >= 2) return w[0][0].toUpperCase() + w[1][0].toLowerCase();
-  return w[0][0].toUpperCase() + (w[0][1] || "").toLowerCase();
-}
+// group headings inside a category
+const GROUP_LABEL = {
+  soda: (m) => `${m.b} base`, lemon: () => "Handcrafted, made with real fruit", water: () => "Flavored sparkling water",
+  energy: () => "Red Bull infusions", coffee: () => "Coffee & espresso", fall: () => "Fall favorites", kids: () => "Kids' creations",
+};
 
-const chipsEl = $("#menuChips");
-const tableEl = $("#ptable");
-let activeCat = "all";
-
-function renderChips() {
-  const all = [["all", { label: "All sips", color: "#f6eefe" }], ...Object.entries(CATS)];
-  chipsEl.innerHTML = all.map(([k, v]) =>
-    `<button class="chip" role="tab" aria-selected="${k === activeCat}" data-cat="${k}" style="--c:${v.color}">${v.label}</button>`
-  ).join("");
+/* ---------- ORDER BAG ---------- */
+const bag = new Map(); // key -> {name, sub, c, qty}
+function bagCount() { let n = 0; bag.forEach((v) => (n += v.qty)); return n; }
+function setQty(key, info, delta) {
+  const cur = bag.get(key) || { ...info, qty: 0 };
+  cur.qty = Math.max(0, cur.qty + delta);
+  if (cur.qty) bag.set(key, cur); else bag.delete(key);
+  if (delta > 0) toast(`${info.name} added 💜`);
+  renderBag();
+  renderMenu();
 }
-function renderTable() {
-  const items = MENU.map((m, i) => ({ ...m, i: i + 1 })).filter((m) => activeCat === "all" || m.c === activeCat);
-  tableEl.innerHTML = items.map((m, idx) => {
-    const col = CATS[m.c].color;
-    return `<button class="el" style="--c:${col};animation-delay:${Math.min(idx, 24) * 18}ms" data-name="${m.n}" data-base="${m.b}" data-cat="${m.c}" aria-label="${m.n}, ${CATS[m.c].label}. Tap to text your order.">
-      <span class="el__num">${String(m.i).padStart(2, "0")}</span>
-      <span class="el__base">${m.b}</span>
-      <span class="el__sym">${symbolFor(m.n)}</span>
-      <span class="el__name">${m.n}</span>
-      <span class="el__tag">${CATS[m.c].label}</span>
-      <span class="el__hint">Text order →</span>
-    </button>`;
+function orderMessage() {
+  const lines = [...bag.values()].map((v) => `• ${v.qty}x ${v.name}${v.sub ? ` (${v.sub})` : ""}`);
+  const name = $("#bagName").value.trim();
+  return `Hi Sipology! I'd like to place an order${name ? ` for ${name}` : ""}:\n${lines.join("\n")}\nPickup: ${$("#bagWhen").value}\nThank you! 🥤`;
+}
+function renderBag() {
+  const n = bagCount();
+  const bar = $("#bagBar");
+  const wasHidden = bar.hidden;
+  bar.hidden = n === 0;
+  $("#bagCount").textContent = n;
+  if (!wasHidden && n) { bar.classList.remove("bump"); void bar.offsetWidth; bar.classList.add("bump"); }
+  $("#bagList").innerHTML = [...bag.entries()].map(([k, v]) => `
+    <li style="--c:${v.c}">
+      <span class="mitem__txt"><span class="mitem__name">${v.name}</span><span class="mitem__sub">${v.sub || ""}</span></span>
+      <span class="qty"><button type="button" data-k="${k}" data-d="-1" aria-label="Remove one ${v.name}">−</button><b>${v.qty}</b><button type="button" class="add" data-k="${k}" data-d="1" aria-label="Add one ${v.name}">+</button></span>
+    </li>`).join("") || `<li>Your order is empty.</li>`;
+  $("#bagSend").href = smsLink(orderMessage());
+  if (!n && !$("#bag").hidden) closeBag();
+}
+function openBag() { $("#bag").hidden = false; document.body.classList.add("no-scroll"); $("#bagClose").focus(); }
+function closeBag() { $("#bag").hidden = true; document.body.classList.remove("no-scroll"); }
+$("#bagBar").addEventListener("click", openBag);
+$("#bagClose").addEventListener("click", closeBag);
+$("#bag").addEventListener("click", (e) => { if (e.target.id === "bag") closeBag(); });
+$("#bagList").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-k]"); if (!b) return;
+  const v = bag.get(b.dataset.k); setQty(b.dataset.k, v, +b.dataset.d);
+});
+["#bagName", "#bagWhen"].forEach((s) => $(s).addEventListener("input", () => ($("#bagSend").href = smsLink(orderMessage()))));
+$("#bagClear").addEventListener("click", () => { bag.clear(); renderBag(); renderMenu(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#bag").hidden) closeBag(); });
+
+/* ---------- MENU ---------- */
+const tabsEl = $("#menuTabs");
+const panelEl = $("#menuPanel");
+const searchEl = $("#menuSearch");
+let activeCat = "soda";
+const keyOf = (m) => `menu:${m.n}`;
+
+function renderTabs() {
+  tabsEl.innerHTML = Object.entries(CATS).map(([k, v]) => {
+    const count = MENU.filter((m) => m.c === k).length;
+    return `<button class="tab" role="tab" aria-selected="${k === activeCat && !searchEl.value}" data-cat="${k}" style="--c:${v.color}">
+      <span class="tab__icon">${v.icon}</span>${v.label}<small>${count} drinks</small></button>`;
   }).join("");
 }
-chipsEl.addEventListener("click", (e) => {
-  const b = e.target.closest(".chip");
-  if (!b) return;
-  activeCat = b.dataset.cat;
-  renderChips();
-  renderTable();
+function itemRow(m) {
+  const c = CATS[m.c].color, q = bag.get(keyOf(m))?.qty || 0;
+  const sub = m.c === "soda" || m.c === "kids" ? `on ${m.b}` : m.b;
+  return `<div class="mitem${q ? " in-bag" : ""}" style="--c:${c}">
+    <span class="mitem__txt"><span class="mitem__name">${m.n}</span><span class="mitem__sub">${sub}</span></span>
+    ${m.p ? `<span class="mitem__price">${m.p}</span>` : ""}
+    <span class="qty">
+      ${q ? `<button type="button" data-n="${m.n}" data-d="-1" aria-label="Remove one ${m.n}">−</button><b>${q}</b>` : ""}
+      <button type="button" class="add" data-n="${m.n}" data-d="1" aria-label="Add ${m.n} to order">+</button>
+    </span></div>`;
+}
+function renderMenu() {
+  const q = searchEl.value.trim().toLowerCase();
+  const items = q ? MENU.filter((m) => (m.n + " " + m.b + " " + CATS[m.c].label).toLowerCase().includes(q))
+                  : MENU.filter((m) => m.c === activeCat);
+  if (!items.length) { panelEl.innerHTML = `<p class="menu__empty">No drinks match “${searchEl.value}”. Try the Mix Lab and build your own! 🧪</p>`; return; }
+  const groups = new Map();
+  items.forEach((m) => {
+    const g = q ? CATS[m.c].label : GROUP_LABEL[m.c](m);
+    if (!groups.has(g)) groups.set(g, { c: CATS[m.c].color, items: [] });
+    groups.get(g).items.push(m);
+  });
+  panelEl.innerHTML = `<div class="mgroups">${[...groups.entries()].map(([g, v]) =>
+    `<div class="mgroup" style="--c:${v.c}"><h3>${g}<small>${v.items.length}</small></h3>${v.items.map(itemRow).join("")}</div>`).join("")}</div>`;
+}
+tabsEl.addEventListener("click", (e) => {
+  const t = e.target.closest(".tab"); if (!t) return;
+  activeCat = t.dataset.cat; searchEl.value = "";
+  renderTabs(); renderMenu();
 });
-tableEl.addEventListener("click", (e) => {
-  const el = e.target.closest(".el");
-  if (!el) return;
-  const base = CATS[el.dataset.cat].label;
-  location.href = smsLink(`Hi Sipology! I'd like to order a ${el.dataset.name} (${base}). 🥤`);
+searchEl.addEventListener("input", () => { renderTabs(); renderMenu(); });
+panelEl.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-n]"); if (!b) return;
+  const m = MENU.find((x) => x.n === b.dataset.n);
+  const sub = m.c === "soda" || m.c === "kids" ? `${CATS[m.c].label}, ${m.b}` : CATS[m.c].label;
+  setQty(keyOf(m), { name: m.n, sub, c: CATS[m.c].color }, +b.dataset.d);
 });
-renderChips();
-renderTable();
+renderTabs();
+renderMenu();
+renderBag();
 
 /* ---------- MIX LAB ---------- */
 const BASES = [
@@ -278,7 +345,7 @@ function makeBubbles(n) {
 
 function updateCup() {
   const liq = $("#liquidRect"), cream = $("#creamRect");
-  const textBtn = $("#textOrder"), copyBtn = $("#copyOrder");
+  const textBtn = $("#textOrder"), copyBtn = $("#addLab");
   if (!lab.base) {
     liq.setAttribute("y", 300);
     cream.setAttribute("height", 0);
@@ -315,10 +382,10 @@ function updateCup() {
   copyBtn.classList.remove("is-disabled");
   textBtn.href = smsLink(`Hi Sipology! Mix Lab order: "${formulaName()}". ${orderText()}. 🧪`);
 }
-$("#copyOrder").addEventListener("click", async () => {
-  const txt = `"${formulaName()}": ${orderText()}`;
-  try { await navigator.clipboard.writeText(txt); toast("Formula copied ✨"); }
-  catch { toast(txt); }
+$("#addLab").addEventListener("click", () => {
+  if (!lab.base) return;
+  const name = formulaName();
+  setQty(`lab:${name}|${orderText()}`, { name: `Mix Lab: ${name}`, sub: orderText(), c: "#8b2cf5" }, 1);
 });
 $("#randomize").addEventListener("click", () => {
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -393,42 +460,137 @@ quizBody.addEventListener("click", (e) => {
 });
 renderQuiz();
 
-/* ---------- REELS ---------- */
-const reels = $$(".reel");
-const reelObs = new IntersectionObserver((entries) => {
-  entries.forEach(({ target, isIntersecting }) => {
-    const v = $("video", target);
-    if (isIntersecting) { v.preload = "auto"; v.play().catch(() => {}); }
-    else v.pause();
-  });
-}, { threshold: 0.5 });
-reels.forEach((r) => {
-  reelObs.observe(r);
-  r.addEventListener("click", () => {
-    const v = $("video", r);
-    const unmute = v.muted;
-    reels.forEach((o) => { $("video", o).muted = true; o.classList.remove("is-unmuted"); });
-    v.muted = !unmute;
-    r.classList.toggle("is-unmuted", unmute);
-    v.play().catch(() => {});
-  });
-});
+/* ---------- FULL-SCREEN VIEWER (reels + gallery) ---------- */
+const REELS = $$(".reel").map((r) => ({
+  type: "video", src: r.dataset.src, thumb: $("img", r).src, title: r.dataset.title, sub: r.dataset.sub,
+}));
+const PHOTOS = $$(".m-item img").map((img) => ({
+  type: "photo", src: img.src, thumb: img.src, title: "Sipology", sub: img.alt,
+}));
 
-/* ---------- LIGHTBOX ---------- */
-const lb = $("#lightbox");
-const lbImg = $("img", lb);
-$("#masonry").addEventListener("click", (e) => {
-  const item = e.target.closest(".m-item");
-  if (!item) return;
-  const img = $("img", item);
-  lbImg.src = img.src;
-  lbImg.alt = img.alt;
-  lb.hidden = false;
-  $(".lightbox__close", lb).focus();
+const V = {
+  el: $("#viewer"), stage: $("#vStage"), bars: $("#vBars"), thumbs: $("#vThumbs"),
+  title: $("#vTitle"), sub: $("#vSub"), count: $("#vCount"), sound: $("#vSound"),
+  prev: $("#vPrev"), next: $("#vNext"),
+  list: [], i: 0, muted: false, raf: 0, timer: 0, lastFocus: null,
+};
+const PHOTO_MS = 5000;
+
+function openViewer(list, i) {
+  V.list = list;
+  V.lastFocus = document.activeElement;
+  V.el.classList.toggle("is-photo", list[0].type === "photo");
+  V.bars.innerHTML = list.map(() => "<span><i></i></span>").join("");
+  V.thumbs.innerHTML = list.map((m, k) =>
+    `<button type="button" data-k="${k}" aria-label="Go to ${k + 1} of ${list.length}"><img src="${m.thumb}" alt="" /></button>`).join("");
+  V.el.hidden = false;
+  document.body.classList.add("no-scroll");
+  show(i, 0);
+  V.next.focus({ preventScroll: true });
+}
+function closeViewer() {
+  stopTimers();
+  V.stage.innerHTML = "";
+  V.el.hidden = true;
+  document.body.classList.remove("no-scroll");
+  V.lastFocus?.focus({ preventScroll: true });
+}
+function stopTimers() { cancelAnimationFrame(V.raf); clearTimeout(V.timer); }
+
+function show(i, dir) {
+  stopTimers();
+  const n = V.list.length;
+  V.i = (i + n) % n;
+  const m = V.list[V.i];
+  V.title.textContent = m.title;
+  V.sub.textContent = m.sub;
+  V.count.textContent = `${V.i + 1} / ${n}`;
+  $$("span", V.bars).forEach((s, k) => { s.classList.toggle("done", k < V.i); $("i", s).style.width = k < V.i ? "100%" : "0"; });
+  $$("button", V.thumbs).forEach((t, k) => t.setAttribute("aria-current", k === V.i));
+  $(`button[data-k="${V.i}"]`, V.thumbs)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+
+  V.stage.className = "viewer__stage" + (dir < 0 ? " from-left" : "");
+  const bar = $$("span i", V.bars)[V.i];
+  if (m.type === "video") {
+    V.stage.innerHTML = `<video src="${m.src}" poster="${m.thumb}" playsinline preload="auto"></video>
+      <span class="viewer__paused" aria-hidden="true">⏸</span>
+      <button class="viewer__tap viewer__tap--l" type="button" aria-label="Previous"></button>
+      <button class="viewer__tap viewer__tap--r" type="button" aria-label="Next"></button>`;
+    const vid = $("video", V.stage);
+    vid.muted = V.muted;
+    vid.play().catch(() => { vid.muted = true; V.muted = true; syncSound(); vid.play().catch(() => {}); });
+    vid.addEventListener("ended", () => show(V.i + 1, 1));
+    vid.addEventListener("click", togglePause);
+    const tick = () => {
+      if (vid.duration) bar.style.width = (vid.currentTime / vid.duration) * 100 + "%";
+      V.raf = requestAnimationFrame(tick);
+    };
+    tick();
+  } else {
+    V.stage.innerHTML = `<img src="${m.src}" alt="${m.sub}" draggable="false" />
+      <button class="viewer__tap viewer__tap--l" type="button" aria-label="Previous"></button>
+      <button class="viewer__tap viewer__tap--r" type="button" aria-label="Next"></button>`;
+    const start = performance.now();
+    const tick = (t) => {
+      bar.style.width = Math.min(100, ((t - start) / PHOTO_MS) * 100) + "%";
+      V.raf = requestAnimationFrame(tick);
+    };
+    V.raf = requestAnimationFrame(tick);
+    V.timer = setTimeout(() => show(V.i + 1, 1), PHOTO_MS);
+  }
+  $(".viewer__tap--l", V.stage).addEventListener("click", () => show(V.i - 1, -1));
+  $(".viewer__tap--r", V.stage).addEventListener("click", () => show(V.i + 1, 1));
+  // preload neighbour
+  const nx = V.list[(V.i + 1) % n];
+  if (nx.type === "photo") new Image().src = nx.src;
+}
+function togglePause() {
+  const vid = $("video", V.stage);
+  if (!vid) return;
+  if (vid.paused) { vid.play(); V.stage.classList.remove("is-paused"); }
+  else { vid.pause(); V.stage.classList.add("is-paused"); }
+}
+function syncSound() {
+  V.sound.textContent = V.muted ? "🔇" : "🔊";
+  V.sound.setAttribute("aria-label", V.muted ? "Unmute" : "Mute");
+}
+V.sound.addEventListener("click", () => {
+  V.muted = !V.muted;
+  const vid = $("video", V.stage);
+  if (vid) vid.muted = V.muted;
+  syncSound();
 });
-const closeLb = () => { lb.hidden = true; };
-lb.addEventListener("click", (e) => { if (e.target !== lbImg) closeLb(); });
-addEventListener("keydown", (e) => { if (e.key === "Escape") closeLb(); });
+V.prev.addEventListener("click", () => show(V.i - 1, -1));
+V.next.addEventListener("click", () => show(V.i + 1, 1));
+$("#vClose").addEventListener("click", closeViewer);
+V.thumbs.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (b) show(+b.dataset.k, +b.dataset.k >= V.i ? 1 : -1);
+});
+addEventListener("keydown", (e) => {
+  if (V.el.hidden) return;
+  if (e.key === "Escape") closeViewer();
+  else if (e.key === "ArrowRight") show(V.i + 1, 1);
+  else if (e.key === "ArrowLeft") show(V.i - 1, -1);
+  else if (e.key === " " && V.list[V.i].type === "video") { e.preventDefault(); togglePause(); }
+});
+// swipe: left/right = next/prev, down = close
+let tx = 0, ty = 0;
+V.el.addEventListener("touchstart", (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+V.el.addEventListener("touchend", (e) => {
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) show(V.i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+  else if (dy > 90 && Math.abs(dy) > Math.abs(dx)) closeViewer();
+});
+// click backdrop to close
+V.el.addEventListener("click", (e) => { if (e.target === V.el || e.target === V.stage) closeViewer(); });
+
+$$(".reel").forEach((r, k) => r.addEventListener("click", () => { V.muted = false; syncSound(); openViewer(REELS, k); }));
+$$(".m-item").forEach((m, k) => m.addEventListener("click", () => openViewer(PHOTOS, k)));
+$$(".row-nav__btn").forEach((b) => b.addEventListener("click", () => {
+  const row = document.getElementById(b.dataset.scroll);
+  row.scrollBy({ left: +b.dataset.dir * row.clientWidth * 0.8, behavior: "smooth" });
+}));
 
 /* ---------- EVENT FORM (mailto) ---------- */
 $("#eventForm").addEventListener("submit", (e) => {
